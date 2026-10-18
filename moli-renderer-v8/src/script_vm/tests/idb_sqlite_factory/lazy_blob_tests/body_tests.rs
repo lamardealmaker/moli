@@ -58,9 +58,16 @@ async fn unreadable_blob_and_multipart_bodies_fail_without_string_coercion() {
             try { operation(); errors.push('success'); }
             catch (error) { errors.push(error.name); }
         };
+        const checkBodyRead = async operation => {
+            let object;
+            try { object = operation(); }
+            catch (error) { errors.push(['construction', error.name]); return; }
+            try { await object.text(); errors.push(['read', 'success']); }
+            catch (error) { errors.push(['read', error.name]); }
+        };
         for (const body of [unreadableBlob, file, form]) {
-            check(() => new Request('/unused', {method:'POST', body}));
-            check(() => new Response(body));
+            await checkBodyRead(() => new Request('/unused', {method:'POST', body}));
+            await checkBodyRead(() => new Response(body));
             try { await fetch('/unused', {method:'POST', body}); errors.push('success'); }
             catch (error) { errors.push(error.name); }
             const xhr = new XMLHttpRequest();
@@ -72,7 +79,7 @@ async fn unreadable_blob_and_multipart_bodies_fail_without_string_coercion() {
     "#).await;
     assert_eq!(
         result,
-        r#"[["TypeError","TypeError","TypeError","TypeError","TypeError","TypeError","TypeError","TypeError","TypeError","TypeError","TypeError","TypeError"],0]"#
+        r#"[[["read","NotReadableError"],["read","NotReadableError"],"TypeError","TypeError",["read","NotReadableError"],["read","NotReadableError"],"TypeError","TypeError",["construction","TypeError"],["construction","TypeError"],"TypeError","TypeError"],0]"#
     );
 }
 
