@@ -127,7 +127,6 @@ impl ProtocolServer {
         storage_partition: Arc<StoragePartitionState>,
         mut navigation_runtime_config: NavigationRuntimeConfig,
     ) -> Self {
-        navigation_runtime_config.ensure_layout_working_set_budget();
         if navigation_runtime_config
             .fetch_config()
             .http_cache_dir()
@@ -621,11 +620,10 @@ impl AppState {
         addr: SocketAddr,
         cookie_profile: SharedCookieProfile,
         storage_partition: Arc<StoragePartitionState>,
-        mut navigation_runtime_config: NavigationRuntimeConfig,
+        navigation_runtime_config: NavigationRuntimeConfig,
         screencast_interval_ms: u32,
         control: BrowserInstanceControl,
     ) -> Self {
-        navigation_runtime_config.ensure_layout_working_set_budget();
         let cdp_agent_host_directory = SharedCdpAgentHostDirectory::default();
         let cdp_target_id_allocator = Arc::new(AtomicU64::new(0));
         let cdp_tab_target_id_allocator = Arc::new(AtomicU64::new(0));
