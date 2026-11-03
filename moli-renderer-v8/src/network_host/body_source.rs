@@ -1469,6 +1469,18 @@ fn consume_readable_body_stream<'s>(
     let Some(mime_value) = v8_string(scope, mime_type.unwrap_or_default()) else {
         return (NetworkBodyConsumption::Failed, None);
     };
+    let undefined = v8::undefined(scope);
+    let blob_constructor: v8::Local<v8::Value> =
+        if matches!(&kind, NetworkBodyConsumptionKind::Blob { .. }) {
+            let Ok(constructor) =
+                crate::context_bootstrap::ensure_intrinsic_interface_constructor(scope, "Blob")
+            else {
+                return (NetworkBodyConsumption::Failed, None);
+            };
+            constructor.into()
+        } else {
+            undefined.into()
+        };
     let this = v8::undefined(scope).into();
     let (value, cancel_handle) = if let Some(chunk_callback) = chunk_callback {
         let cancel_handle = v8::Global::new(scope, stream);
@@ -1481,6 +1493,7 @@ fn consume_readable_body_stream<'s>(
                     kind_value.into(),
                     mime_value.into(),
                     chunk_callback.into(),
+                    blob_constructor,
                 ],
             ),
             Some(cancel_handle),
@@ -1490,7 +1503,13 @@ fn consume_readable_body_stream<'s>(
             consumer.call(
                 scope,
                 this,
-                &[stream.into(), kind_value.into(), mime_value.into()],
+                &[
+                    stream.into(),
+                    kind_value.into(),
+                    mime_value.into(),
+                    undefined.into(),
+                    blob_constructor,
+                ],
             ),
             None,
         )

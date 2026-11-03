@@ -1048,7 +1048,7 @@ const BODY_STREAM_CONSUMER_RUNTIME_SOURCE: &str = r#"
     return chunk;
   }
 
-  async function consumeReadableStreamBody(stream, kind, mimeType, onChunk) {
+  async function consumeReadableStreamBody(stream, kind, mimeType, onChunk, blobConstructor) {
     const reader = stream.getReader();
     const chunks = [];
     let total = 0;
@@ -1078,7 +1078,7 @@ const BODY_STREAM_CONSUMER_RUNTIME_SOURCE: &str = r#"
     if (kind === "bytes") return bytes;
     if (kind === "text") return new TextDecoder().decode(bytes);
     if (kind === "json") return JSON.parse(new TextDecoder().decode(bytes));
-    if (kind === "blob") return new Blob([bytes], { type: mimeType || "" });
+    if (kind === "blob") return new blobConstructor([bytes], { type: mimeType || "" });
     if (kind === "formData") {
       return new Response(bytes, {
         headers: [["Content-Type", mimeType || ""]]
